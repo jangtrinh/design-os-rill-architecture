@@ -81,6 +81,26 @@ test('the menu button is wired to the menu and comes right before it', () => {
   assert.match(html, /<button class="menu"[^>]* aria-expanded="false" aria-controls="site-nav">.*?<\/button><nav id="site-nav">/);
 });
 
+test('the story text follows the photos without GSAP', () => {
+  const page = openPage();
+  assert.equal(page.scrollPast(2), '02 Gather around light.');
+  assert.equal(page.scrollPast(3), '03 Rest at the edge.');
+  assert.equal(page.scrollPast(0), '01 Arrive under shelter.');
+});
+
+test('the story text follows the photos when GSAP has nothing to animate', () => {
+  const page = openPage({ gsap: { registerPlugin() {}, matchMedia: () => ({ add() {} }) } });
+  assert.equal(page.scrollPast(3), '03 Rest at the edge.');
+});
+
+test('GSAP alone changes the story text while it animates', () => {
+  const gsap = { registerPlugin() {}, context: () => ({ revert() {} }), matchMedia: () => ({ add: (_query, fn) => (gsap.stop = fn()) }) };
+  const page = openPage({ gsap });
+  assert.equal(page.scrollPast(3), ' ');
+  gsap.stop();
+  assert.equal(page.scrollPast(3), '03 Rest at the edge.');
+});
+
 test('scrolling is smooth only while a link is followed', () => {
   assert.doesNotMatch(css, /html\{scroll-behavior:smooth\}/);
   const page = openPage();
