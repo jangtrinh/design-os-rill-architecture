@@ -126,3 +126,11 @@ test('every local link and file on the page exists', () => {
     else if (!/^(https?|mailto):/.test(target)) assert.ok(existsSync(file(target)), target);
   }
 });
+
+test('every icon ships with the page', () => {
+  assert.doesNotMatch(html, /unpkg/);
+  const used = new Set([...html.matchAll(/class="ph (ph-[a-z-]+)"/g)].map((m) => m[1]));
+  assert.ok(used.size > 0);
+  for (const icon of used) assert.ok(css.includes(`.${icon}:before{content:`), icon);
+  for (const [, target] of css.matchAll(/url\(([^)]+)\)/g)) assert.ok(existsSync(file(target)), target);
+});
