@@ -1,5 +1,17 @@
 /* global gsap, ScrollTrigger */
-// The menu works on its own. GSAP only adds movement.
+// The menu and the links work on their own. GSAP only adds movement.
+const root = document.documentElement;
+
+// Smooth scrolling is on only while a link is followed. Left on, it keeps ScrollTrigger
+// from reaching the top to measure, and every trigger is off after a resize.
+let gliding;
+document.addEventListener('click', ({ target }) => {
+  if (!target.closest('a[href^="#"]')) return;
+  root.classList.add('is-gliding');
+  clearTimeout(gliding);
+  gliding = setTimeout(() => root.classList.remove('is-gliding'), 500);
+});
+
 const header = document.querySelector('header');
 const menu = document.querySelector('.menu');
 function toggleMenu(open) {

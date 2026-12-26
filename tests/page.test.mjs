@@ -81,6 +81,18 @@ test('the menu button is wired to the menu and comes right before it', () => {
   assert.match(html, /<button class="menu"[^>]* aria-expanded="false" aria-controls="site-nav">.*?<\/button><nav id="site-nav">/);
 });
 
+test('scrolling is smooth only while a link is followed', () => {
+  assert.doesNotMatch(css, /html\{scroll-behavior:smooth\}/);
+  const page = openPage();
+  const smooth = () => page.root.classList.contains('is-gliding');
+  page.document.fire('click', { target: new El() });
+  assert.equal(smooth(), false);
+  page.document.fire('click', { target: new El({ link: true }) });
+  assert.equal(smooth(), true);
+  page.runTimers();
+  assert.equal(smooth(), false);
+});
+
 test('every local link and file on the page exists', () => {
   const ids = new Set([...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]));
   for (const [, target] of html.matchAll(/\s(?:href|src)="([^"]+)"/g)) {
