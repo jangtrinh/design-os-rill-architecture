@@ -1,4 +1,19 @@
 /* global gsap, ScrollTrigger */
+// The menu works on its own. GSAP only adds movement.
+const header = document.querySelector('header');
+const menu = document.querySelector('.menu');
+function toggleMenu(open) {
+  header.classList.toggle('is-open', open);
+  menu.setAttribute('aria-expanded', open);
+}
+menu.addEventListener('click', () => toggleMenu(!header.classList.contains('is-open')));
+document.querySelector('#site-nav').addEventListener('click', () => toggleMenu(false));
+header.addEventListener('keydown', (event) => {
+  if (event.key !== 'Escape' || !header.classList.contains('is-open')) return;
+  toggleMenu(false);
+  menu.focus();
+});
+
 if (window.gsap && window.ScrollTrigger) {
   gsap.registerPlugin(ScrollTrigger);
   const media = gsap.matchMedia();
