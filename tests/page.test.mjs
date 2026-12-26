@@ -113,6 +113,12 @@ test('scrolling is smooth only while a link is followed', () => {
   assert.equal(smooth(), false);
 });
 
+test('only the first photo is asked for right away', () => {
+  const [first, ...rest] = html.match(/<img [^>]*>/g);
+  assert.doesNotMatch(first, /loading=/);
+  rest.forEach((img) => assert.match(img, /loading="lazy"/));
+});
+
 test('every local link and file on the page exists', () => {
   const ids = new Set([...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]));
   for (const [, target] of html.matchAll(/\s(?:href|src)="([^"]+)"/g)) {
