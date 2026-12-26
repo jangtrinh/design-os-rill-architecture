@@ -26,7 +26,7 @@ direction, and the quality gates it had to pass.
 |---|---|
 | Structure | One `index.html` — semantic sections for hero, site analysis, lived sequence, material studies, and contact. |
 | Motion | `motion.js` — GSAP 3 + ScrollTrigger: parallax depths, a sticky lived-sequence, and scroll-revealed material studies, all under one shared motion direction. The menu and the story text also work with reduced motion or without GSAP. |
-| Styling | `styles.css` — type scale (Manrope + DM Mono) and a five-token palette (`--paper`, `--ink`, `--muted`, `--line`, `--rust`). Text and shades that sit on top of photos have their own fixed colors. |
+| Styling | `styles.css` — type scale (Manrope + DM Mono) and a five-token palette (`--paper`, `--ink`, `--muted`, `--line`, `--rust`). Text over photos, shades and the story copy have their own fixed colors. |
 | Imagery | `assets/media/` — seven AI-generated WebP plates (hero, site analysis, house, three material studies, conclusion). |
 
 ## Reproduce it with DESIGN:OS

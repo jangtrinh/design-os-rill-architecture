@@ -23,14 +23,18 @@ class El {
   setAttribute(k, v) { this.attributes[k] = String(v); }
   addEventListener(type, fn) { (this.handlers[type] ??= []).push(fn); }
   fire(type, event = {}) { this.handlers[type]?.forEach((fn) => fn({ target: this, ...event })); }
-  closest() { return this.link ? this : null; }
+  closest(selector) { return this.inside === selector ? this : null; }
   focus() { this.focused = true; }
+  querySelector() { return new El(); }
 }
 
 function openPage({ gsap } = {}) {
   const steps = [...html.matchAll(/<figure data-step="(.+?)" data-title="(.+?)" data-copy="(.+?)">/g)];
   const figures = steps.map(([, step, title, copy]) => new El({ dataset: { step, title, copy } }));
-  const [root, header, menu, nav, title, copy, number] = Array.from({ length: 7 }, () => new El());
+  const [root, header, menu, nav] = Array.from({ length: 4 }, () => new El());
+  header.contains = (el) => [header, menu, nav].includes(el);
+  menu.inside = '.menu';
+  const [title, copy, number] = ['title', 'copy', 'step'].map((k) => new El({ textContent: figures[0].dataset[k] }));
   const found = { header, '.menu': menu, '#site-nav': nav, '#journey-title': title, '#journey-copy': copy, '.journey-number': number };
   const document = new El({
     documentElement: root,
@@ -38,42 +42,56 @@ function openPage({ gsap } = {}) {
     querySelectorAll: () => figures,
   });
   const timers = [];
+  const watched = [];
   let report = () => {};
+  let margin = '';
   const window = {
     document,
     gsap,
-    ScrollTrigger: gsap && {},
+    ScrollTrigger: gsap && { create: (options) => gsap.triggers.push(options) },
     addEventListener() {},
     setTimeout: (fn) => timers.push(fn),
     clearTimeout() {},
     IntersectionObserver: class {
-      constructor(callback) { report = callback; }
-      observe() {}
+      constructor(callback, options) { report = callback; margin = options.rootMargin; }
+      observe(el) { watched.push(el); }
     },
   };
   window.window = window;
   runInNewContext(read('motion.js'), window);
   return {
-    root, document, header, menu, nav,
+    root, document, menu, nav,
+    isOpen: () => header.classList.contains('is-open'),
+    story: () => `${number.textContent} ${title.textContent}`,
     /** Tells the page which photos have their top edge above the middle of the screen. */
     scrollPast(count) {
-      report(figures.map((target, i) => ({ target, isIntersecting: i < count })));
-      return `${number.textContent} ${title.textContent}`;
+      assert.equal(margin, '1000000px 0px -50% 0px');
+      report(watched.map((target, i) => ({ target, isIntersecting: i < count })));
+      return this.story();
     },
     runTimers: () => timers.splice(0).forEach((fn) => fn()),
   };
 }
 
 test('the menu button opens and closes the menu', () => {
-  const { document, header, menu, nav } = openPage();
-  menu.fire('click');
-  assert.equal(header.classList.contains('is-open'), true);
-  assert.equal(menu.attributes['aria-expanded'], 'true');
-  nav.fire('click');
-  assert.equal(header.classList.contains('is-open'), false, 'following a link closes it');
-  menu.fire('click');
-  document.fire('keydown', { key: 'Escape' }); // Safari does not focus a button that was clicked
-  assert.equal(menu.attributes['aria-expanded'], 'false');
+  const { document, menu, nav, isOpen } = openPage();
+  const press = () => { menu.fire('click'); document.fire('click', { target: menu }); }; // clicks bubble
+  const ways = {
+    'the button': press,
+    'a link in it': () => document.fire('click', { target: nav }),
+    'the page around it': () => document.fire('click'),
+    'Tab, past the last link': () => document.fire('focusin'),
+    'Escape': () => document.fire('keydown', { key: 'Escape' }), // Safari does not focus a button that was clicked
+  };
+  for (const [way, close] of Object.entries(ways)) {
+    press();
+    assert.equal(isOpen(), true);
+    document.fire('focusin', { target: nav });
+    assert.equal(menu.attributes['aria-expanded'], 'true');
+    close();
+    assert.equal(isOpen(), false, `closed by ${way}`);
+    assert.equal(menu.attributes['aria-expanded'], 'false');
+  }
   assert.equal(menu.focused, true, 'Escape hands focus back to the button');
 });
 
@@ -93,12 +111,26 @@ test('the story text follows the photos when GSAP has nothing to animate', () =>
   assert.equal(page.scrollPast(3), '03 Rest at the edge.');
 });
 
-test('GSAP alone changes the story text while it animates', () => {
-  const gsap = { registerPlugin() {}, context: () => ({ revert() {} }), matchMedia: () => ({ add: (_query, fn) => (gsap.stop = fn()) }) };
+test('turning motion off half way through a text change leaves the right text, readable', () => {
+  const cleared = [];
+  let killed = 0;
+  const change = { to: () => change, add: () => change, kill: () => (killed += 1) }; // never gets to finish
+  const intro = { from: () => intro };
+  const gsap = {
+    triggers: [],
+    registerPlugin() {}, to() {}, from() {}, fromTo() {},
+    set: (els, vars) => cleared.push([els.length, vars.clearProps]),
+    timeline: (options) => (options ? intro : change),
+    context: (fn) => (fn(), { revert() {} }),
+    matchMedia: () => ({ add: (_query, fn) => (gsap.turnMotionOff = fn()) }),
+  };
   const page = openPage({ gsap });
-  assert.equal(page.scrollPast(3), ' ');
-  gsap.stop();
-  assert.equal(page.scrollPast(3), '03 Rest at the edge.');
+  assert.equal(page.scrollPast(3), '01 Arrive under shelter.', 'GSAP changes the text while it animates');
+  gsap.triggers[2].onEnter();
+  gsap.turnMotionOff();
+  assert.equal(page.story(), '03 Rest at the edge.');
+  assert.equal(killed, 1);
+  assert.deepEqual(cleared, [[3, 'opacity,transform']]);
 });
 
 test('scrolling is smooth only while a link is followed', () => {
@@ -107,7 +139,7 @@ test('scrolling is smooth only while a link is followed', () => {
   const smooth = () => page.root.classList.contains('is-gliding');
   page.document.fire('click', { target: new El() });
   assert.equal(smooth(), false);
-  page.document.fire('click', { target: new El({ link: true }) });
+  page.document.fire('click', { target: new El({ inside: 'a[href^="#"]' }) });
   assert.equal(smooth(), true);
   page.runTimers();
   assert.equal(smooth(), false);
