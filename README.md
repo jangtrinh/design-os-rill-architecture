@@ -25,8 +25,8 @@ direction, and the quality gates it had to pass.
 | Piece | What it is |
 |---|---|
 | Structure | One `index.html` — semantic sections for hero, site analysis, lived sequence, material studies, and contact. |
-| Motion | `motion.js` — GSAP 3 + ScrollTrigger: parallax depths, a sticky lived-sequence, and scroll-revealed material studies, all under one shared motion direction (no per-section improvisation). |
-| Styling | `styles.css` — type scale (Manrope + DM Mono) and a five-token palette (`--paper`, `--ink`, `--muted`, `--line`, `--rust`); every color in the page resolves through `var()`, none is repeated by hand. |
+| Motion | `motion.js` — GSAP 3 + ScrollTrigger: parallax depths, a sticky lived-sequence, and scroll-revealed material studies, all under one shared motion direction. The menu and the story text also work with reduced motion or without GSAP. |
+| Styling | `styles.css` — type scale (Manrope + DM Mono) and a five-token palette (`--paper`, `--ink`, `--muted`, `--line`, `--rust`). Text over photos, shades and the story copy have their own fixed colors. |
 | Imagery | `assets/media/` — seven AI-generated WebP plates (hero, site analysis, house, three material studies, conclusion). |
 
 ## Reproduce it with DESIGN:OS
@@ -63,8 +63,12 @@ your machine.
 python3 -m http.server 4315 --bind 127.0.0.1
 ```
 
-Then open http://127.0.0.1:4315. Static page — no build step; GSAP and fonts load from
-public CDNs.
+Then open http://127.0.0.1:4315. Static page — no build step; GSAP and the text fonts load
+from public CDNs. The seven icons are a subset of
+[Phosphor Icons](https://github.com/phosphor-icons/core) (MIT, [`licenses/PHOSPHOR-MIT.txt`](licenses/PHOSPHOR-MIT.txt)).
+
+`node --test` checks the menu, the story text, the links and the files. It needs Node 22 or
+newer and installs nothing.
 
 ## Author
 
