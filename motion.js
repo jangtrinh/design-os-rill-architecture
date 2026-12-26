@@ -20,7 +20,7 @@ function toggleMenu(open) {
 }
 menu.addEventListener('click', () => toggleMenu(!header.classList.contains('is-open')));
 document.querySelector('#site-nav').addEventListener('click', () => toggleMenu(false));
-header.addEventListener('keydown', (event) => {
+document.addEventListener('keydown', (event) => {
   if (event.key !== 'Escape' || !header.classList.contains('is-open')) return;
   toggleMenu(false);
   menu.focus();

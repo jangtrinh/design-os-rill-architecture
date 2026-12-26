@@ -65,14 +65,14 @@ function openPage({ gsap } = {}) {
 }
 
 test('the menu button opens and closes the menu', () => {
-  const { header, menu, nav } = openPage();
+  const { document, header, menu, nav } = openPage();
   menu.fire('click');
   assert.equal(header.classList.contains('is-open'), true);
   assert.equal(menu.attributes['aria-expanded'], 'true');
   nav.fire('click');
   assert.equal(header.classList.contains('is-open'), false, 'following a link closes it');
   menu.fire('click');
-  header.fire('keydown', { key: 'Escape' });
+  document.fire('keydown', { key: 'Escape' }); // Safari does not focus a button that was clicked
   assert.equal(menu.attributes['aria-expanded'], 'false');
   assert.equal(menu.focused, true, 'Escape hands focus back to the button');
 });
